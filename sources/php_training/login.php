@@ -2,25 +2,34 @@
 // Start the session
 session_start();
 
+require_once 'configs/csrf.php';
+
 require_once 'models/UserModel.php';
 $userModel = new UserModel();
 
 
 if (!empty($_POST['submit'])) {
-    $users = [
-        'username' => $_POST['username'],
-        'password' => $_POST['password']
-    ];
-    $user = NULL;
-    if ($user = $userModel->auth($users['username'], $users['password'])) {
-        //Login successful
-        $_SESSION['id'] = $user[0]['id'];
-
-        $_SESSION['message'] = 'Login successful';
-        header('location: list_users.php');
+    //Kiểm tra CSRF trước khi xử lý đăng nhập
+    if (!verify_csrf()) {
+        http_response_code(400);
+        $_SESSION['message'] = 'CSRF token validation failed';
     } else {
-        //Login failed
-        $_SESSION['message'] = 'Login failed';
+        $users = [
+            'username' => $_POST['username'],
+            'password' => $_POST['password']
+        ];
+        $user = NULL;
+        if ($user = $userModel->auth($users['username'], $users['password'])) {
+            //Login successful
+            $_SESSION['id'] = $user[0]['id'];
+
+            $_SESSION['message'] = 'Login successful';
+            header('location: list_users.php');
+            exit();
+        } else {
+            //Login failed
+            $_SESSION['message'] = 'Login failed';
+        }
     }
 }
 
@@ -45,7 +54,7 @@ if (!empty($_POST['submit'])) {
                 </div>
 
                 <div style="padding-top:30px" class="panel-body">
-                    <form method="post" class="form-horizontal" role="form" id="loginForm">
+                    <form method="post" class="form-horizontal" role="form">
 
                         <div class="margin-bottom-25 input-group">
                             <span class="input-group-addon"><i class="glyphicon glyphicon-user"></i></span>
@@ -70,6 +79,7 @@ if (!empty($_POST['submit'])) {
                             </div>
                         </div>
 
+                        <?php echo csrf_field(); ?>
                         <div class="form-group">
                             <div class="col-md-12 control">
                                 Don't have an account!
